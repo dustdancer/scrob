@@ -69,6 +69,9 @@ router = APIRouter()
 # One "my rating" filter value. The bounds must sit on the item type: Query(ge=, le=)
 # on a list[int] parameter is applied to the list itself, not to each value.
 MyRatingValue = Annotated[int, Field(ge=1, le=10)]
+# rated = rated|unrated: does the title have an own rating? A review without a
+# number and a season rating do not count.
+RatedValue = Literal["rated", "unrated"]
 
 
 # Which my_rating value a stored rating counts as. Ratings are floats and media
@@ -984,6 +987,7 @@ async def list_media(
     runtime_to: Annotated[int | None, Query(ge=0, le=10000)] = None,
     my_rating_from: Annotated[int | None, Query(ge=1, le=10)] = None,
     my_rating_to: Annotated[int | None, Query(ge=1, le=10)] = None,
+    rated: Annotated[RatedValue | None, Query()] = None,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user_or_api_key),
 ):
@@ -1024,6 +1028,13 @@ async def list_media(
             Rating.season_number.is_(None),
             *range_clauses(my_rating_value_sql(Rating.rating), my_bounds),
         )))
+    if rated:
+        own_rated = Media.id.in_(select(Rating.media_id).where(
+            Rating.user_id == current_user.id,
+            Rating.season_number.is_(None),
+            Rating.rating.is_not(None),
+        ))
+        filters.append(own_rated if rated == "rated" else ~own_rated)
     watched_states = set(watched)
     if watched_states and watched_states != {"watched", "unwatched"}:
         watched_exists = (
@@ -2319,7 +2330,7 @@ _DROPPED_CHECKS = {
 def _apply_local_filters(
     items: list[dict], collection: list[str], watch: list[str], arr: list[str], year: list[int] | None = None,
     in_list: list[str] | None = None, my_rating: list[int] | None = None,
-    dropped: list[str] | None = None, my_rating_bounds=NO_RANGE,
+    dropped: list[str] | None = None, my_rating_bounds=NO_RANGE, rated: RatedValue | None = None,
 ) -> list[dict]:
     """Local-only filters get_tmdb_list applies after TMDB enrichment.
 
@@ -2357,6 +2368,8 @@ def _apply_local_filters(
             i for i in items
             if i.get("user_rating") is not None and in_range(my_rating_value(i["user_rating"]), my_rating_bounds)
         ]
+    if rated:
+        items = [i for i in items if (i.get("user_rating") is not None) == (rated == "rated")]
     return items
 
 
@@ -2430,6 +2443,7 @@ async def get_tmdb_list(
     runtime_to: Annotated[int | None, Query(ge=0, le=10000)] = None,
     my_rating_from: Annotated[int | None, Query(ge=1, le=10)] = None,
     my_rating_to: Annotated[int | None, Query(ge=1, le=10)] = None,
+    rated: Annotated[RatedValue | None, Query()] = None,
     db: AsyncSession = Depends(get_db),
     current_user: User | None = Depends(get_optional_user_or_api_key),
 ):
@@ -2452,6 +2466,7 @@ async def get_tmdb_list(
         # No personal library/watch history to filter on without a user.
         collection, watch, arr, my_rating, dropped = [], [], [], [], []
         my_rating_bounds = NO_RANGE
+        rated = None
     else:
         tmdb_key = await get_user_tmdb_key(db, current_user.id)
 
@@ -2591,7 +2606,7 @@ async def get_tmdb_list(
             dropped_ids = dropped_movies if type == MediaType.movie else dropped_shows
 
         if not (collection or watch or arr or year or in_list or excluded_languages or my_rating or dropped
-                or my_rating_bounds != NO_RANGE):
+                or rated or my_rating_bounds != NO_RANGE):
             data = await _fetch_tmdb_page(page)
             enriched = await _build_enriched(data.get("results", []))
             return {
@@ -2638,7 +2653,7 @@ async def get_tmdb_list(
                 for item in enriched:
                     item["dropped"] = item.get("tmdb_id") in dropped_ids
                 matched.extend(_apply_local_filters(
-                    enriched, collection, watch, arr, year, in_list, my_rating, dropped, my_rating_bounds,
+                    enriched, collection, watch, arr, year, in_list, my_rating, dropped, my_rating_bounds, rated,
                 ))
             scan_page = batch_end + 1
             if total_tmdb_pages is not None and scan_page > total_tmdb_pages:

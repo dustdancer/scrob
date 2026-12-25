@@ -25,7 +25,7 @@ from models.sync import SyncJob, SyncStatus
 from models.users import User, UserSettings
 from models.episode_order import EpisodeOrderMapping, UserShowEpisodeOrder
 from models.rewatch import RewatchProgress
-from routers.media import format_media, get_user_tmdb_key, check_tmdb_key, enrich_with_state, refresh_technical_data, _extract_show_content_rating, get_where_to_watch, _effective_sonarr, _get_global_settings, require_anon_nav_allowed, MyRatingValue, my_rating_value_sql
+from routers.media import format_media, get_user_tmdb_key, check_tmdb_key, enrich_with_state, refresh_technical_data, _extract_show_content_rating, get_where_to_watch, _effective_sonarr, _get_global_settings, require_anon_nav_allowed, MyRatingValue, RatedValue, my_rating_value_sql
 
 from dependencies import get_current_user, get_current_user_or_api_key, get_optional_user_or_api_key, ANON_USER_ID
 from core import tmdb
@@ -408,6 +408,7 @@ async def list_shows(
     runtime_to: Annotated[int | None, Query(ge=0, le=10000)] = None,
     my_rating_from: Annotated[int | None, Query(ge=1, le=10)] = None,
     my_rating_to: Annotated[int | None, Query(ge=1, le=10)] = None,
+    rated: Annotated[RatedValue | None, Query()] = None,
     incomplete: Annotated[bool, Query()] = False,
 ):
     offset = (page - 1) * page_size
@@ -538,6 +539,8 @@ async def list_shows(
         base_query = base_query.where(my_rating_value_sql(user_rating).in_(my_rating))
     if clauses := range_clauses(my_rating_value_sql(user_rating), my_rating_range(my_rating_from, my_rating_to)):
         base_query = base_query.where(*clauses)
+    if rated:
+        base_query = base_query.where(user_rating.is_not(None) if rated == "rated" else user_rating.is_(None))
 
     # Count total
     count_query = select(func.count()).select_from(base_query.subquery())

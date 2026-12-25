@@ -7,6 +7,7 @@ import ActiveFilterChips from "../../components/ActiveFilterChips.astro";
 import SortButton from "../../components/SortButton.astro";
 import { api } from "../../lib/api";
 import { MY_RATING_OPTIONS, parseMyRating } from "../../lib/my-rating";
+import { parseRated, ratedSection } from "../../lib/rated";
 import { formatNumber } from "../../lib/format";
 import { appendRange, rangeApiParams } from "../../lib/rangeFilters";
 import { myRatingRangeSection, ratingRangeSection, runtimeRangeSection, yearRangeSection } from "../../lib/rangeSections";
@@ -30,6 +31,7 @@ const watched = Astro.url.searchParams.getAll("watched");
 const inList = Astro.url.searchParams.get("in_list") ?? "";
 const incomplete = Astro.url.searchParams.get("incomplete") === "true";
 const myRating = parseMyRating(Astro.url);
+const rated = parseRated(Astro.url);
 const page = Number(Astro.url.searchParams.get("page") ?? 1);
 const { token } = Astro.locals;
 Astro.response.headers.set("Cache-Control", "no-store");
@@ -57,6 +59,7 @@ const data = await api.shows.list({
   ...(inList ? { in_list: inList } : {}),
   ...(incomplete ? { incomplete: true } : {}),
   ...(myRating.length ? { my_rating: myRating } : {}),
+  ...(rated ? { rated } : {}),
   ...ranges,
 }, token);
 
@@ -68,7 +71,7 @@ const TV_GENRES = [
 
 const TV_STATUSES = ["Returning Series", "In Production", "Planned", "Ended", "Canceled"];
 
-const hasFilters = genres.length > 0 || years.length > 0 || statuses.length > 0 || watched.length > 0 || !!inList || incomplete || myRating.length > 0 || Object.keys(ranges).length > 0;
+const hasFilters = genres.length > 0 || years.length > 0 || statuses.length > 0 || watched.length > 0 || !!inList || incomplete || myRating.length > 0 || !!rated || Object.keys(ranges).length > 0;
 
 // Build base URL preserving active filters (without page)
 const baseParams = new URLSearchParams();
@@ -80,6 +83,7 @@ watched.forEach((w) => baseParams.append("watched", w));
 if (inList) baseParams.set("in_list", inList);
 if (incomplete) baseParams.set("incomplete", "true");
 myRating.forEach((rating) => baseParams.append("my_rating", String(rating)));
+if (rated) baseParams.set("rated", rated);
 [yearRange, ratingRange, runtimeRange, myRatingRange].forEach((r) => appendRange(baseParams, r));
 const baseUrl = `/collection/shows?${baseParams.toString()}`;
 
@@ -96,6 +100,7 @@ const filterSections = [
   { key: "incomplete", label: m.filter_collection(), options: [{ value: "true", label: m.filter_missing_episodes() }], selected: incomplete ? ["true"] : [] },
   { key: "in_list", label: m.filter_lists(), options: [{ value: "in", label: m.filter_in_a_list() }, { value: "out", label: m.filter_not_in_a_list() }], selected: inList ? [inList] : [], multi: false },
   myRatingRange,
+  ratedSection(rated),
   // Single My Rating values (#490) stay available from an older link.
   ...(myRating.length ? [{ key: "my_rating", label: m.filter_my_rating(), options: MY_RATING_OPTIONS, selected: myRating.map(String) }] : []),
 ];

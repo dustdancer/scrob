@@ -7,6 +7,7 @@ import ActiveFilterChips from "../../components/ActiveFilterChips.astro";
 import SortButton from "../../components/SortButton.astro";
 import { api } from "../../lib/api";
 import { MY_RATING_OPTIONS, parseMyRating } from "../../lib/my-rating";
+import { parseRated, ratedSection } from "../../lib/rated";
 import { formatNumber } from "../../lib/format";
 import { appendRange, rangeApiParams } from "../../lib/rangeFilters";
 import { myRatingRangeSection, ratingRangeSection, runtimeRangeSection, yearRangeSection } from "../../lib/rangeSections";
@@ -28,6 +29,7 @@ const years = Astro.url.searchParams.getAll("year").map(Number).filter((n) => !N
 const watched = Astro.url.searchParams.getAll("watched");
 const inList = Astro.url.searchParams.get("in_list") ?? "";
 const myRating = parseMyRating(Astro.url);
+const rated = parseRated(Astro.url);
 const page = Number(Astro.url.searchParams.get("page") ?? 1);
 const { token } = Astro.locals;
 Astro.response.headers.set("Cache-Control", "no-store");
@@ -53,6 +55,7 @@ const data = await api.media.list({
   watched,
   ...(inList ? { in_list: inList } : {}),
   ...(myRating.length ? { my_rating: myRating } : {}),
+  ...(rated ? { rated } : {}),
   ...ranges,
 }, token);
 
@@ -62,7 +65,7 @@ const MOVIE_GENRES = [
   "Romance", "Science Fiction", "Thriller", "War", "Western",
 ];
 
-const hasFilters = genres.length > 0 || years.length > 0 || watched.length > 0 || !!inList || myRating.length > 0 || Object.keys(ranges).length > 0;
+const hasFilters = genres.length > 0 || years.length > 0 || watched.length > 0 || !!inList || myRating.length > 0 || !!rated || Object.keys(ranges).length > 0;
 
 // Build base URL preserving active filters (without page)
 const baseParams = new URLSearchParams();
@@ -72,6 +75,7 @@ years.forEach((y) => baseParams.append("year", String(y)));
 watched.forEach((w) => baseParams.append("watched", w));
 if (inList) baseParams.set("in_list", inList);
 myRating.forEach((rating) => baseParams.append("my_rating", String(rating)));
+if (rated) baseParams.set("rated", rated);
 [yearRange, ratingRange, runtimeRange, myRatingRange].forEach((r) => appendRange(baseParams, r));
 const baseUrl = `/collection/movies?${baseParams.toString()}`;
 
@@ -86,6 +90,7 @@ const filterSections = [
   { key: "watched", label: m.filter_watched(), options: [{ value: "watched", label: m.filter_watched_option() }, { value: "unwatched", label: m.filter_unwatched_option() }], selected: watched },
   { key: "in_list", label: m.filter_lists(), options: [{ value: "in", label: m.filter_in_a_list() }, { value: "out", label: m.filter_not_in_a_list() }], selected: inList ? [inList] : [], multi: false },
   myRatingRange,
+  ratedSection(rated),
   // Single My Rating values (#490) stay available from an older link.
   ...(myRating.length ? [{ key: "my_rating", label: m.filter_my_rating(), options: MY_RATING_OPTIONS, selected: myRating.map(String) }] : []),
 ];
