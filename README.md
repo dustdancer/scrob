@@ -17,6 +17,7 @@ Scrob syncs your libraries from **Jellyfin**, **Plex**, **Emby**, **Nuvio**, **A
 
 ## Table of Contents
 
+- [About this fork](#about-this-fork)
 - [Features](#features)
 - [Screenshots](#screenshots)
 - [Getting Started](#getting-started)
@@ -53,6 +54,17 @@ Scrob syncs your libraries from **Jellyfin**, **Plex**, **Emby**, **Nuvio**, **A
 - [Contributors](#contributors)
 - [Development](#development)
 - [License](#license)
+
+## About this fork
+
+This branch is a fork of [ellite/scrob](https://github.com/ellite/scrob), the original project. It is the original plus the
+features below. All credit for Scrob goes to its author and contributors; the license is the same (GPL v3).
+
+Please report problems with these features here, not to the original project.
+
+| Feature | What it does |
+|---|---|
+| [Active filter chips](docs/features/active-filter-chips.md) | Shows every active filter above the results, each removable with one click |
 
 ## Features
 
