@@ -62,6 +62,9 @@ features below. All credit for Scrob goes to its author and contributors; the li
 
 Please report problems with these features here, not to the original project.
 
+> **Back up your database before you switch to this fork.** Some features add columns the original does not know. Going back
+> to the original image then fails at startup until you restore that backup.
+
 | Feature | What it does |
 |---|---|
 | [Active filter chips](docs/features/active-filter-chips.md) | Shows every active filter above the results, each removable with one click |

@@ -1,18 +1,19 @@
 # German user interface
 
-The whole user interface is available in German, including the features this fork adds.
+The user interface is available in German, including the features this fork adds.
 
 ![Movies in German with active filters](images/german.png)
 
 ## How to use it
 
-Open your user settings and choose **Deutsch** under **Interface language**. The language picker offers it before signing
+Open **Settings** (not Profile Settings) and choose **Deutsch** under **Interface language**. The language picker offers it before signing
 in as well. Without a choice Scrob is in English.
 
 ## Limits
 
 - Titles and descriptions of movies and shows come from TMDB or TheTVDB. Their language is a separate setting.
 - The texts of this fork's own features are machine-generated and not professionally reviewed; corrections are welcome.
+- A few words stay English: "In Progress" on the shows page and rarer job titles in the full crew list.
 
 ## Status
 
