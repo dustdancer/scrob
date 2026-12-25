@@ -17,6 +17,8 @@ the section and apply again. With the chips you see it at a glance and take it o
 3. Each value appears as a chip, for example `Genre: Drama`. Excluded values read `Genre: not Horror`.
 4. Click a chip to remove just that value. The other filters stay, and the list starts again at page 1.
 
+A [range slider](range-sliders.md) is one chip for both ends, for example `Year: 1995 – 2020`; its x clears the whole range.
+
 On a phone the chips wrap onto several lines:
 
 <img src="images/active-filter-chips-phone.png" alt="Filter chips on a phone" width="300" />

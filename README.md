@@ -68,6 +68,12 @@ Please report problems with these features here, not to the original project.
 | Feature | What it does |
 |---|---|
 | [Active filter chips](docs/features/active-filter-chips.md) | Shows every active filter above the results, each removable with one click |
+| [Range sliders](docs/features/range-sliders.md) | Year, rating, runtime and My Rating as from/to sliders in the filter panel |
+| [Shows with missing episodes](docs/features/missing-episodes.md) | Filters My Shows to those you do not have completely |
+| [Sorting without "The" and "A"](docs/features/sort-titles.md) | A-Z ignores leading articles and punctuation (changes the database) |
+| [All studios and networks](docs/features/studios-and-networks.md) | Lists every studio or network, also those without a logo |
+| [Filmography by job](docs/features/filmography.md) | Person pages separate movies and shows and group them by job |
+| [Full crew list](docs/features/full-crew.md) | The complete crew of a title, searchable by name or job |
 | [German interface](docs/features/german.md) | The whole user interface in German, translated by [Hoempi](https://github.com/Hoempi) |
 
 ## Features
