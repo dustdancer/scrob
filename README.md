@@ -65,6 +65,7 @@ Please report problems with these features here, not to the original project.
 | Feature | What it does |
 |---|---|
 | [Active filter chips](docs/features/active-filter-chips.md) | Shows every active filter above the results, each removable with one click |
+| [German interface](docs/features/german.md) | The whole user interface in German, translated by [Hoempi](https://github.com/Hoempi) |
 
 ## Features
 
