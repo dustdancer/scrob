@@ -697,9 +697,18 @@
   "filter_rating_less_than_5": "Weniger als 5 Sterne",
   "person_no_matching_credits": "Keine passenden Mitwirkungen gefunden.",
   "person_as_character": "als {character}",
-  "common_previous": "Zurück",
-  "common_next": "Weiter",
-  "pagination_page_of": "Seite {page} von {total}",
+  "person_filter_job": "Tätigkeit",
+  "person_load_more": "Mehr laden",
+  "person_department_acting": "Schauspiel",
+  "person_department_directing": "Regie",
+  "person_department_writing": "Drehbuch",
+  "person_department_camera": "Kamera",
+  "person_department_editing": "Schnitt",
+  "person_department_visual_effects": "Visuelle Effekte",
+  "person_department_music": "Musik",
+  "person_department_other": "Weitere",
+  "person_department_thanks": "Danksagung",
+  "person_department_production": "Produktion",
   "recommendations_more_like_this": "Mehr davon",
   "network_page_title": "{name} — Sender",
   "studio_page_title": "{name} — Studio",
@@ -746,6 +755,29 @@
   "common_top_cast": "Hauptbesetzung",
   "castcrew_cast": "Besetzung",
   "castcrew_crew": "Crew",
+  "castcrew_show_full_crew": "Ganze Crew anzeigen",
+  "castcrew_back_to_cards": "Zurück zu den Karten",
+  "castcrew_search_label": "Crew nach Name oder Rolle durchsuchen",
+  "castcrew_search_placeholder": "Namen oder Rollen suchen",
+  "castcrew_list_label": "Vollständige Crew-Liste",
+  "castcrew_no_matches": "Niemand aus der Crew passt zu deiner Suche.",
+  "castcrew_people_count": [
+    {
+      "declarations": [
+        "input count",
+        "input formatted",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{formatted} Person",
+        "countPlural=other": "{formatted} Personen",
+        "countPlural=*": "{formatted} Personen"
+      }
+    }
+  ],
   "heatmap_not_rated": "nicht bewertet",
   "media_trailer": "Trailer",
   "tmdb_collection_appearances": [
