@@ -18,6 +18,8 @@ Scrob syncs your libraries from **Jellyfin**, **Plex**, **Emby**, **Nuvio**, **A
 ## Table of Contents
 
 - [About this fork](#about-this-fork)
+  - [Switching from the original](#switching-from-the-original)
+  - [Going back to the original](#going-back-to-the-original)
 - [Features](#features)
 - [Screenshots](#screenshots)
 - [Getting Started](#getting-started)
@@ -63,8 +65,8 @@ features below. All credit for Scrob goes to its author and contributors; the li
 
 Please report problems with these features here, not to the original project.
 
-> **Back up your database before you switch to this fork.** Some features add columns the original does not know. Going back
-> to the original image then fails at startup until you restore that backup.
+This fork has no ready-made image. Docker builds one for you, see [Getting Started](#getting-started). The images
+`bellamy/scrob` and `ghcr.io/ellite/scrob` are the **original** and contain none of the features below.
 
 | Feature | What it does |
 |---|---|
@@ -81,6 +83,57 @@ Please report problems with these features here, not to the original project.
 | [Full crew list](docs/features/full-crew.md) | The complete crew of a title, searchable by name or job |
 | [Daily backups](docs/features/daily-backups.md) | Backs up the database once a day and keeps the newest seven (on by default) |
 | [German interface](docs/features/german.md) | The whole user interface in German, translated by [Hoempi](https://github.com/Hoempi) |
+
+### Switching from the original
+
+This fork is based on **v2.43.2** of the original. Do not switch from a newer version: if the original has changed its database
+since then, this fork stops at startup with `Can't locate revision`. Your data is untouched in that case; put the original
+`image:` line back and wait until this fork has caught up.
+
+1. Update the original to v2.43.2 and let it start once.
+2. Back up your database: **Admin → Database → Download Backup**.
+3. In your own compose file, replace the `image:` line of the `scrob` service. Leave everything else as it is, above all the
+   volumes.
+
+   Standard image:
+
+   ```yaml
+       image: scrob-community:latest
+       build: https://github.com/dustdancer/scrob.git#community
+   ```
+
+   Omnibus image:
+
+   ```yaml
+       image: scrob-community:latest-omnibus
+       build:
+         context: https://github.com/dustdancer/scrob.git#community
+         dockerfile: Dockerfile.omnibus
+   ```
+
+4. Run `docker compose up -d --build`. The first build takes a few minutes.
+
+### Going back to the original
+
+[Sorting without "The" and "A"](docs/features/sort-titles.md) adds columns to the database that the original does not know. If you
+only swap the image, the original stops at startup with `Can't locate revision identified by 'titlesortkey'`. Remove the columns
+first; your data stays:
+
+1. Back up your database: **Admin → Database → Download Backup**. This backup fits this fork, not the original.
+2. While this fork is running, run the command for your image. Errors in Scrob are normal from here until step 3 is done:
+
+   ```bash
+   # Standard image, or Omnibus image with an external database
+   docker exec -w /app/backend scrob /app/backend/.venv/bin/python -m alembic downgrade listautowatch
+
+   # Omnibus image with its built-in database
+   docker exec -w /app/backend -e DATABASE_URL=postgresql+asyncpg://scrob@127.0.0.1/scrob scrob /app/backend/.venv/bin/python -m alembic downgrade listautowatch
+   ```
+
+3. Right after that, put the original `image:` line back, remove `build:` and run `docker compose up -d`. Do not restart the fork
+   in between, it would add the columns again. Use v2.43.2 or newer of the original.
+
+Already swapped the image, and the original does not start? Put the lines of this fork back, start it, then follow the steps above.
 
 ## Features
 
@@ -172,12 +225,13 @@ Please report problems with these features here, not to the original project.
 
 ### Docker Compose
 
-> Images are hosted on **Docker Hub** (`bellamy/scrob`). A mirror is also available on GHCR (`ghcr.io/ellite/scrob`) if you prefer.
+> Docker builds the image of this fork from GitHub on the first start, which takes a few minutes. Coming from the original? See
+> [Switching from the original](#switching-from-the-original).
 
 1. Download the compose file:
 
 ```bash
-curl -o docker-compose.yaml https://raw.githubusercontent.com/ellite/scrob/main/docker-compose.yaml
+curl -o docker-compose.yaml https://raw.githubusercontent.com/dustdancer/scrob/community/docker-compose.yaml
 ```
 
 2. Edit `docker-compose.yaml` and replace the required values:
@@ -202,7 +256,8 @@ services:
 
   scrob:
     container_name: scrob
-    image: bellamy/scrob:latest
+    image: scrob-community:latest
+    build: https://github.com/dustdancer/scrob.git#community
     restart: unless-stopped
     depends_on:
       scrob-db:
@@ -231,12 +286,12 @@ docker compose up -d
 
 The omnibus image bundles PostgreSQL inside the container - no separate database service needed. It's the simplest way to get started, especially on platforms like Unraid or Portainer where managing multiple containers is cumbersome.
 
-> **Image tags:** `bellamy/scrob:latest-omnibus` / `ghcr.io/ellite/scrob:latest-omnibus`
+> Built from this branch as well, with `Dockerfile.omnibus`.
 
 1. Download the omnibus compose file:
 
 ```bash
-curl -o docker-compose.yml https://raw.githubusercontent.com/ellite/scrob/main/docker-compose.omnibus.yml
+curl -o docker-compose.yml https://raw.githubusercontent.com/dustdancer/scrob/community/docker-compose.omnibus.yml
 ```
 
 2. Edit it and set your `SECRET_KEY`:
@@ -262,6 +317,9 @@ That's it - no database container, no `DATABASE_URL` to configure. PostgreSQL is
 **Standard image** (requires a separate PostgreSQL container):
 
 ```bash
+# Build the image of this fork
+docker build -t scrob-community:latest https://github.com/dustdancer/scrob.git#community
+
 # Create a dedicated network
 docker network create scrob-net
 
@@ -286,12 +344,15 @@ docker run -d \
   -e SECRET_KEY="$(openssl rand -hex 32)" \
   -e TZ=UTC \
   -v scrob_data:/app/backend/data \
-  bellamy/scrob:latest
+  scrob-community:latest
 ```
 
 **Omnibus image** (PostgreSQL included - no separate container needed):
 
 ```bash
+# Build the image of this fork
+docker build -t scrob-community:latest-omnibus -f Dockerfile.omnibus https://github.com/dustdancer/scrob.git#community
+
 docker run -d \
   --name scrob \
   --restart unless-stopped \
@@ -300,7 +361,7 @@ docker run -d \
   -e TZ=UTC \
   -v scrob_data:/app/backend/data \
   -v scrob_db:/app/postgres/data \
-  bellamy/scrob:latest-omnibus
+  scrob-community:latest-omnibus
 ```
 
 ### First Setup
@@ -314,8 +375,10 @@ For Nuvio, sign in and select one of the returned profiles. For Stremio, select 
 ### Updating
 
 ```bash
-docker compose pull && docker compose up -d
+docker compose up -d --build
 ```
+
+This builds the current state of this branch. `docker compose pull` does not update this fork.
 
 Database migrations run automatically on startup - no manual steps required.
 
@@ -807,7 +870,7 @@ Commit messages follow [Conventional Commits](https://www.conventionalcommits.or
 ### Setup
 
 ```bash
-git clone https://github.com/ellite/scrob.git
+git clone -b community https://github.com/dustdancer/scrob.git
 cd scrob
 
 # Start a local database

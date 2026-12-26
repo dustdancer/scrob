@@ -21,7 +21,8 @@ Nothing to do. It applies wherever titles are sorted A-Z: My Movies, My Shows, l
   under D and "Les Misérables" under L.
 - Accents do not count: "É" sorts like "E".
 - **Changes the database:** a sort column is added to four tables and filled on the first start. With a large library that
-  start takes longer. Back up the database first; see [About this fork](../../README.md#about-this-fork).
+  start takes longer. Back up the database first. Before you return to the original, remove the column again; see
+  [Going back to the original](../../README.md#going-back-to-the-original).
 
 ## Status
 

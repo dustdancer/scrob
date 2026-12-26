@@ -1,7 +1,10 @@
 services:
   scrob:
     container_name: scrob
-    image: bellamy/scrob:latest-omnibus
+    image: scrob-community:latest-omnibus
+    build:
+      context: https://github.com/dustdancer/scrob.git#community
+      dockerfile: Dockerfile.omnibus
     restart: unless-stopped
     ports:
       - "7330:7330"
