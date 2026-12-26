@@ -7068,6 +7068,11 @@ PUSH_FAILED_WARNING_CAP = 5000
 UNKNOWN_PUSH_FAILURE_REASON = "The server rejected the request or it failed - see the server log"
 
 
+def _search_failed_reason(exc: Exception) -> str:
+    """Only the error's type - the text of an HTTP error can hold the URL."""
+    return f"The server could not be searched for this item ({type(exc).__name__})"
+
+
 def push_failed_warning(media_id: int, media: Media | None, action: str, reason: str, series_name: str | None = None) -> dict:
     """Warning dict for a full-push item that was looked up or sent but did not
     land. action is the push key (watched, rating, season rating) so the panel
@@ -7618,6 +7623,15 @@ async def _run_full_push(user_id: int, connection_id: int, job_id: int, incremen
             def _why(mid: int, reason: str) -> None:
                 fail_reasons[mid] = reason
 
+            # Items the server simply does not have, or that carry nothing
+            # to look them up by. Nothing went wrong with them, so they are
+            # counted and reported apart from failures.
+            not_on_server: set[int] = set()
+
+            def _missing(mid: int, reason: str) -> None:
+                not_on_server.add(mid)
+                _why(mid, reason)
+
             def _finish_lookup(mid: int, found: dict | None) -> str | None:
                 sid = _extract_source_id(found)
                 if sid:
@@ -7629,60 +7643,68 @@ async def _run_full_push(user_id: int, connection_id: int, job_id: int, incremen
                     push_state.record_miss(mid)
                 return sid
 
-            async def _find_source_id(mid: int) -> str | None:
+            async def _lookup_source_id(mid: int) -> str | None:
                 m = media_info.get(mid)
                 if not m or not m.tmdb_id:
-                    _why(mid, "No TMDB ID on this item, so it cannot be looked up on the server")
+                    _missing(mid, "No TMDB ID on this item, so it cannot be looked up on the server")
                     return None
                 if m.media_type == MediaType.movie:
                     if conn.type == "plex":
                         if push_state.recent_miss(mid):
-                            _why(mid, "Not found in the Plex library on a recent run (retried later)")
+                            _missing(mid, "Not found in the Plex library on a recent run (retried later)")
                             return None
-                        sid = _finish_lookup(mid, await plex.find_movie_by_tmdb_id(conn.url, conn.token, m.tmdb_id))
+                        sid = _finish_lookup(mid, await plex.find_movie_by_tmdb_id(conn.url, conn.token, m.tmdb_id, strict=True))
                         if not sid:
-                            _why(mid, "Movie not found in the Plex library by TMDB ID")
+                            _missing(mid, "Movie not found in the Plex library by TMDB ID")
                         return sid
                     else:
                         # Resolved from the job's pre-built index (#300) -
                         # already the item id itself, no request needed.
                         sid = jellyfin_movie_index.get(m.tmdb_id)
                         if not sid:
-                            _why(mid, "Movie not found in the server library by TMDB ID")
+                            _missing(mid, "Movie not found in the server library by TMDB ID")
                         return sid
                 elif m.media_type == MediaType.episode:
                     show_tmdb = show_tmdb_map.get(m.show_id) if m.show_id else None
                     show_tvdb = show_tvdb_map.get(m.show_id) if m.show_id else None
                     if (not show_tmdb and not show_tvdb) or m.season_number is None or m.episode_number is None:
-                        _why(mid, "The show has no TMDB or TVDB ID, or the episode has no season or episode number")
+                        _missing(mid, "The show has no TMDB or TVDB ID, or the episode has no season or episode number")
                         return None
                     if push_state.recent_miss(mid):
-                        _why(mid, "Not found on the server on a recent run (retried later)")
+                        _missing(mid, "Not found on the server on a recent run (retried later)")
                         return None
                     if conn.type == "plex":
                         if not show_tmdb:
-                            _why(mid, "Plex lookup needs a TMDB ID and this show only has a TVDB ID")
+                            _missing(mid, "Plex lookup needs a TMDB ID and this show only has a TVDB ID")
                             return None
-                        found = await plex.find_episode_by_ids(conn.url, conn.token, show_tmdb, m.season_number, m.episode_number)
+                        found = await plex.find_episode_by_ids(conn.url, conn.token, show_tmdb, m.season_number, m.episode_number, strict=True)
                         why_missing = "Show or episode not found in the Plex library by TMDB ID, season and episode number"
                     else:
                         series_id = jellyfin_series_index.get(show_tmdb) if show_tmdb else None
                         if not series_id and show_tvdb:
                             series_id = jellyfin_series_tvdb_index.get(show_tvdb)
                         if not series_id:
-                            _why(mid, "Show not found in the server library")
+                            _missing(mid, "Show not found in the server library")
                             return None
                         client_mod = jellyfin if conn.type == "jellyfin" else emby
                         found = await client_mod.find_episode_in_series(
-                            conn.url, conn.token, series_id, m.season_number, m.episode_number, user_id=conn.server_user_id
+                            conn.url, conn.token, series_id, m.season_number, m.episode_number, user_id=conn.server_user_id, strict=True
                         )
                         why_missing = "Episode not found in the show on the server by season and episode number"
                     sid = _finish_lookup(mid, found)
                     if not sid:
-                        _why(mid, why_missing)
+                        _missing(mid, why_missing)
                     return sid
                 else:
-                    _why(mid, "Show-level items are not pushed (only movies, episodes and seasons)")
+                    _missing(mid, "Show-level items are not pushed (only movies, episodes and seasons)")
+                    return None
+
+            async def _find_source_id(mid: int) -> str | None:
+                not_on_server.discard(mid)
+                try:
+                    return await _lookup_source_id(mid)
+                except Exception as exc:
+                    _why(mid, _search_failed_reason(exc))
                     return None
 
             async def _plex_rating_matches(sid: str, rating: float) -> bool:
@@ -7778,7 +7800,9 @@ async def _run_full_push(user_id: int, connection_id: int, job_id: int, incremen
                         _why(item[2] if item[0] == "watched" else item[3], f"Unexpected error: {exc}")
                         return False
 
-            async def _push_lookup(client: _httpx.AsyncClient, item: tuple) -> bool:
+            async def _push_lookup(client: _httpx.AsyncClient, item: tuple) -> bool | None:
+                """None: not on this server. Said per push, not per media id - a
+                show's own rating and its season ratings share one id."""
                 async with sem:
                     try:
                         mid = item[1]
@@ -7791,21 +7815,29 @@ async def _run_full_push(user_id: int, connection_id: int, job_id: int, incremen
                             if push_state.recent_miss(mid, miss_key):
                                 _why(mid, "Season not found in the Plex library on a recent run (retried later)")
                                 return False
-                            sid = await plex.resolve_season_rating_key(
-                                conn.url,
-                                conn.token,
-                                media.tmdb_id,
-                                item[2],
-                            )
+                            try:
+                                sid = await plex.resolve_season_rating_key(
+                                    conn.url,
+                                    conn.token,
+                                    media.tmdb_id,
+                                    item[2],
+                                    strict=True,
+                                )
+                            except Exception as exc:
+                                _why(mid, _search_failed_reason(exc))
+                                return False
                             if not sid:
                                 push_state.record_miss(mid, miss_key)
                                 _why(mid, "Show or season not found in the Plex library by TMDB ID and season number")
                                 return False
                             push_state.forget(mid, miss_key)
-                            return await _set_rating(client, sid, item[3])
+                            ok = await _set_rating(client, sid, item[3])
+                            if not ok:
+                                fail_reasons.pop(mid, None)  # may be the show rating's reason
+                            return bool(ok)
                         sid = await _find_source_id(mid)
                         if not sid:
-                            return False
+                            return None if mid in not_on_server else False
                         if item[0] == "watched":
                             already = await _already_watched_on_server(sid)
                             if already is None:
@@ -7868,6 +7900,7 @@ async def _run_full_push(user_id: int, connection_id: int, job_id: int, incremen
             done = 0
             succeeded = 0
             failed_count = 0
+            not_found_count = 0
             # Items where the server-side item couldn't be resolved at all
             # (as opposed to a transient push/network failure) - the "silent
             # drop" the job's own stats.failed count doesn't call out on its
@@ -7878,17 +7911,25 @@ async def _run_full_push(user_id: int, connection_id: int, job_id: int, incremen
                 if watched_lookup_mids:
                     resolved = await asyncio.gather(*[_resolve_watched_lookup(mid) for mid in watched_lookup_mids])
                     newly_failed = 0
+                    newly_missing = 0
                     for mid, sid in resolved:
                         if sid:
                             watched_sid_to_mids.setdefault(sid, set()).add(mid)
+                            continue
+                        m = media_info.get(mid)
+                        series_name = show_title_map.get(m.show_id) if m and m.show_id else None
+                        if mid in not_on_server:
+                            newly_missing += 1
+                            lookup_warnings.append(watched_lookup_failed_warning(mid, m, series_name=series_name))
                         else:
                             newly_failed += 1
-                            m = media_info.get(mid)
-                            series_name = show_title_map.get(m.show_id) if m and m.show_id else None
-                            lookup_warnings.append(watched_lookup_failed_warning(mid, m, series_name=series_name))
-                    if newly_failed:
-                        done += newly_failed
+                            lookup_warnings.append(push_failed_warning(
+                                mid, m, WATCHED, fail_reasons.get(mid, UNKNOWN_PUSH_FAILURE_REASON), series_name=series_name,
+                            ))
+                    if newly_failed or newly_missing:
+                        done += newly_failed + newly_missing
                         failed_count += newly_failed
+                        not_found_count += newly_missing
                         await db.execute(update(SyncJob).where(SyncJob.id == job_id).values(processed_items=done))
                         await db.commit()
                         await _raise_if_cancelled(db, job_id)
@@ -7910,19 +7951,25 @@ async def _run_full_push(user_id: int, connection_id: int, job_id: int, incremen
                 # (coroutine, weight) pairs - a grouped watched push counts as
                 # every media row it covers once it resolves, not as 1, so
                 # processed_items still sums to total at completion.
-                async def _tracked(coro, notes: list[tuple[int, str, float]]) -> bool:
-                    ok = await coro
+                async def _tracked(coro, notes: list[tuple[int, str, float]]) -> bool | None:
+                    """True: pushed, False: failed, None: not on this server."""
+                    outcome = await coro
+                    ok, missing = outcome is True, outcome is None
                     for note_mid, note_key, note_value in notes:
-                        _note_push(note_mid, note_key, note_value, ok is True)
-                        if ok is not True and len(lookup_warnings) < PUSH_FAILED_WARNING_CAP:
+                        _note_push(note_mid, note_key, note_value, ok)
+                        if not ok and len(lookup_warnings) < PUSH_FAILED_WARNING_CAP:
                             m = media_info.get(note_mid)
                             series_name = show_title_map.get(m.show_id) if m and m.show_id else None
-                            lookup_warnings.append(push_failed_warning(
+                            warning = push_failed_warning(
                                 note_mid, m, note_key,
                                 fail_reasons.get(note_mid, UNKNOWN_PUSH_FAILURE_REASON),
                                 series_name=series_name,
-                            ))
-                    return ok
+                            )
+                            if missing:
+                                # The type the panel shows in its grey "not on this server" note.
+                                warning["type"] = "watched_lookup_failed"
+                            lookup_warnings.append(warning)
+                    return None if missing else ok
 
                 def _item_notes(item: tuple) -> list[tuple[int, str, float]]:
                     # push_items: ("watched", sid, mid) / ("rating", sid, rating, mid);
@@ -7946,7 +7993,7 @@ async def _run_full_push(user_id: int, connection_id: int, job_id: int, incremen
                     ]
                 )
 
-                async def _weighted(coro, weight: int) -> tuple[bool, int]:
+                async def _weighted(coro, weight: int) -> tuple[bool | None, int]:
                     return await coro, weight
 
                 for future in asyncio.as_completed([_weighted(c, w) for c, w in weighted]):
@@ -7955,6 +8002,8 @@ async def _run_full_push(user_id: int, connection_id: int, job_id: int, incremen
                     done += weight
                     if result is True:
                         succeeded += weight
+                    elif result is None:
+                        not_found_count += weight
                     else:
                         failed_count += weight
                     if done // _PROGRESS_INTERVAL != prev_done // _PROGRESS_INTERVAL:
@@ -7966,11 +8015,11 @@ async def _run_full_push(user_id: int, connection_id: int, job_id: int, incremen
             await db.execute(update(SyncJob).where(SyncJob.id == job_id).values(
                 status=SyncStatus.completed,
                 processed_items=total,
-                stats={"succeeded": succeeded, "failed": failed_count, "skipped": push_state.skipped, "mode": push_mode, **progress_stats},
+                stats={"succeeded": succeeded, "failed": failed_count, "not_found": not_found_count, "skipped": push_state.skipped, "mode": push_mode, **progress_stats},
                 warnings=lookup_warnings or None,
             ))
             await db.commit()
-            print(f"Full push ({push_mode}) for connection {connection_id}: {succeeded}/{total} succeeded, {failed_count} failed, {push_state.skipped} unchanged and skipped"
+            print(f"Full push ({push_mode}) for connection {connection_id}: {succeeded}/{total} succeeded, {failed_count} failed, {not_found_count} not on this server, {push_state.skipped} unchanged and skipped"
                   f"{f', {len(lookup_warnings)} warnings' if lookup_warnings else ''}")
 
         except SyncCancelled:

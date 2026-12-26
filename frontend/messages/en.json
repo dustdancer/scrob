@@ -2267,6 +2267,24 @@
     }
   ],
   "conn_warn_lookup_episodes": "({count} episodes)",
+  "conn_warn_not_on_server_banner": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} item not on this server",
+        "countPlural=other": "{count} items not on this server",
+        "countPlural=*": "{count} items not on this server"
+      }
+    }
+  ],
+  "conn_warn_not_on_server_intro": "Watched or rated in Scrob, but not found on this server, so nothing was sent. Expected for unreleased titles, items you do not keep here, and titles without an ID to look them up by - usually no action needed.",
+  "conn_ok_failed_missing": "{ok} ok, {failed} failed, {missing} not on this server",
   "conn_tvdb_key_required_search": "A TVDB API key is required to search. Set one in {link} or ask your admin to configure a global key.",
   "conn_tvdb_key_settings_link": "Settings",
   "conn_items_count": [

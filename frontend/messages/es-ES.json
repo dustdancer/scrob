@@ -2266,6 +2266,24 @@
     }
   ],
   "conn_warn_lookup_episodes": "({count} episodios)",
+  "conn_warn_not_on_server_banner": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} elemento no está en este servidor",
+        "countPlural=other": "{count} elementos no están en este servidor",
+        "countPlural=*": "{count} elementos no están en este servidor"
+      }
+    }
+  ],
+  "conn_warn_not_on_server_intro": "Vistos o puntuados en Scrob, pero no encontrados en este servidor, así que no se ha enviado nada. Es normal en títulos aún no estrenados, en los que no guardas aquí y en los que no tienen un ID para buscarlos. Normalmente no hay que hacer nada.",
+  "conn_ok_failed_missing": "{ok} correctos, {failed} con errores, {missing} no están en este servidor",
   "conn_tvdb_key_required_search": "Para buscar se necesita una clave de la API de TVDB. Añádela en {link} o pide a un administrador que configure una clave para todo el servidor.",
   "conn_tvdb_key_settings_link": "Ajustes",
   "conn_items_count": [

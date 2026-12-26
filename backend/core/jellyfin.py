@@ -356,7 +356,7 @@ async def find_movie_by_tmdb_id(url: str, token: str, tmdb_id: int, user_id: Opt
         return None
 
 
-async def find_episode_in_series(url: str, token: str, series_id: str, season: int, episode: int, user_id: Optional[str] = None) -> Optional[Dict]:
+async def find_episode_in_series(url: str, token: str, series_id: str, season: int, episode: int, user_id: Optional[str] = None, strict: bool = False) -> Optional[Dict]:
     """Look up an episode within an already-known series.
 
     Split out of find_episode_by_ids so a caller that already has the series'
@@ -373,6 +373,9 @@ async def find_episode_in_series(url: str, token: str, series_id: str, season: i
     warnings on modern Jellyfin were this - every episode lookup was silently
     matching (or failing to match, when the season/episode-index guard below
     happened to catch the wrong series) the wrong show.
+
+    strict=True raises when the server could not be asked, so None then
+    always means "not there".
     """
     try:
         ep_data = await _get(url, token, f"Shows/{series_id}/Episodes", params={
@@ -384,8 +387,13 @@ async def find_episode_in_series(url: str, token: str, series_id: str, season: i
         if not match:
             return None
         # user_id required - see #153.
-        return await get_item(url, token, match["Id"], user_id=user_id)
+        item = await get_item(url, token, match["Id"], user_id=user_id)
+        if item is None and strict:
+            raise LookupError("episode found but not readable")
+        return item
     except Exception:
+        if strict:
+            raise
         return None
 
 

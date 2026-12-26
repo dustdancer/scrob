@@ -368,9 +368,9 @@ class ServerPushFlowTests(_DB):
             first = await self._push(cid, incremental=True, source=CollectionSource.plex)
             second = await self._push(cid, incremental=True, source=CollectionSource.plex)
             self.assertEqual(find_movie.await_count, 1)
-            self.assertEqual(first.stats["failed"], 1)
-            # A miss still reads as a failure in the job's numbers, as before.
-            self.assertEqual(second.stats["failed"], 1)
+            # Not on the server: counted on every run, but not as a failure.
+            self.assertEqual((first.stats["failed"], first.stats["not_found"]), (0, 1))
+            self.assertEqual((second.stats["failed"], second.stats["not_found"]), (0, 1))
             # ...but only for a day: the item may have reached the library since.
             async with self.Session() as db:
                 await db.execute(

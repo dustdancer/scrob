@@ -71,6 +71,7 @@ Please report problems with these features here, not to the original project.
 | [Range sliders](docs/features/range-sliders.md) | Year, rating, runtime and My Rating as from/to sliders in the filter panel |
 | [Rated by me](docs/features/rated-by-me.md) | Shows only titles you have rated, or only those you have not |
 | [Watched, not rated](docs/features/watched-not-rated.md) | A home page row with finished titles you have not rated yet |
+| [Not on this server](docs/features/not-on-this-server.md) | Titles your server does not have no longer count as failed after a push |
 | [Shows with missing episodes](docs/features/missing-episodes.md) | Filters My Shows to those you do not have completely |
 | [Sorting without "The" and "A"](docs/features/sort-titles.md) | A-Z ignores leading articles and punctuation (changes the database) |
 | [All studios and networks](docs/features/studios-and-networks.md) | Lists every studio or network, also those without a logo |

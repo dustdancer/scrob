@@ -2267,6 +2267,24 @@
     }
   ],
   "conn_warn_lookup_episodes": "({count} épisodes)",
+  "conn_warn_not_on_server_banner": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} élément absent de ce serveur",
+        "countPlural=other": "{count} éléments absents de ce serveur",
+        "countPlural=*": "{count} éléments absents de ce serveur"
+      }
+    }
+  ],
+  "conn_warn_not_on_server_intro": "Vus ou notés dans Scrob, mais introuvables sur ce serveur : rien n’a été envoyé. C’est normal pour les titres pas encore sortis, ceux que vous ne conservez pas ici et ceux sans identifiant permettant de les rechercher. En général, il n’y a rien à faire.",
+  "conn_ok_failed_missing": "{ok} réussis, {failed} en échec, {missing} absents de ce serveur",
   "conn_tvdb_key_required_search": "Une clé API TVDB est nécessaire pour la recherche. Définissez-en une dans les {link} ou demandez à votre administrateur de configurer une clé globale.",
   "conn_tvdb_key_settings_link": "paramètres",
   "conn_items_count": [

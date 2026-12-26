@@ -201,17 +201,30 @@ async def _get_tmdb_index(url: str, token: str) -> Dict[str, Dict[int, str]]:
         return index
 
 
-async def find_movie_by_tmdb_id(url: str, token: str, tmdb_id: int) -> Optional[Dict]:
-    """Search all Plex libraries for a movie by TMDB ID. Returns the item (with Media/Part detail) or None."""
+async def find_movie_by_tmdb_id(url: str, token: str, tmdb_id: int, strict: bool = False) -> Optional[Dict]:
+    """Search all Plex libraries for a movie by TMDB ID. Returns the item (with Media/Part detail) or None.
+
+    strict=True raises when the server could not be asked, so None then
+    always means "not there".
+    """
     try:
         rating_key = (await _get_tmdb_index(url, token))["movie"].get(int(tmdb_id))
-        return await get_item(url, token, rating_key) if rating_key else None
+        if not rating_key:
+            return None
+        item = await get_item(url, token, rating_key)
+        if item is None and strict:
+            raise LookupError("movie found but not readable")
+        return item
     except Exception:
+        if strict:
+            raise
         return None
 
 
-async def find_episode_by_ids(url: str, token: str, series_tmdb_id: int, season: int, episode: int) -> Optional[Dict]:
-    """Search all Plex libraries for an episode by series TMDB ID + season + episode number."""
+async def find_episode_by_ids(url: str, token: str, series_tmdb_id: int, season: int, episode: int, strict: bool = False) -> Optional[Dict]:
+    """Search all Plex libraries for an episode by series TMDB ID + season + episode number.
+
+    strict: see find_movie_by_tmdb_id."""
     try:
         show_key = (await _get_tmdb_index(url, token))["show"].get(int(series_tmdb_id))
         if not show_key:
@@ -223,9 +236,14 @@ async def find_episode_by_ids(url: str, token: str, series_tmdb_id: int, season:
         )
         for item in data.get("MediaContainer", {}).get("Metadata", []):
             if item.get("parentIndex") == season and item.get("index") == episode and item.get("ratingKey"):
-                return await get_item(url, token, str(item["ratingKey"]))
+                detail = await get_item(url, token, str(item["ratingKey"]))
+                if detail is None and strict:
+                    raise LookupError("episode found but not readable")
+                return detail
         return None
     except Exception:
+        if strict:
+            raise
         return None
 
 
@@ -766,8 +784,11 @@ async def resolve_season_rating_key(
     token: str,
     show_tmdb_id: int,
     season_number: int,
+    strict: bool = False,
 ) -> str | None:
-    """Resolve a local Plex season ratingKey from a TMDB show ID and season number."""
+    """Resolve a local Plex season ratingKey from a TMDB show ID and season number.
+
+    strict: see find_movie_by_tmdb_id."""
     try:
         show_key = (await _get_tmdb_index(url, token))["show"].get(int(show_tmdb_id))
         if not show_key:
@@ -787,6 +808,8 @@ async def resolve_season_rating_key(
         )
         return str(match["ratingKey"]) if match and match.get("ratingKey") else None
     except Exception:
+        if strict:
+            raise
         return None
 
 

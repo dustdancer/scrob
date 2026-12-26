@@ -2267,6 +2267,24 @@
     }
   ],
   "conn_warn_lookup_episodes": "({count} Folgen)",
+  "conn_warn_not_on_server_banner": [
+    {
+      "declarations": [
+        "input count",
+        "local countPlural = count: plural"
+      ],
+      "selectors": [
+        "countPlural"
+      ],
+      "match": {
+        "countPlural=one": "{count} Eintrag nicht auf diesem Server",
+        "countPlural=other": "{count} Einträge nicht auf diesem Server",
+        "countPlural=*": "{count} Einträge nicht auf diesem Server"
+      }
+    }
+  ],
+  "conn_warn_not_on_server_intro": "In Scrob gesehen oder bewertet, aber auf diesem Server nicht gefunden, daher wurde nichts gesendet. Das ist normal bei noch nicht erschienenen Titeln, bei Einträgen, die du hier nicht aufbewahrst, und bei Titeln ohne ID für die Suche – meist musst du nichts tun.",
+  "conn_ok_failed_missing": "{ok} erfolgreich, {failed} fehlgeschlagen, {missing} nicht auf diesem Server",
   "conn_tvdb_key_required_search": "Für die Suche ist ein TVDB-API-Schlüssel erforderlich. Hinterlege einen in den {link} oder bitte deinen Admin, einen globalen Schlüssel zu konfigurieren.",
   "conn_tvdb_key_settings_link": "Einstellungen",
   "conn_items_count": [
