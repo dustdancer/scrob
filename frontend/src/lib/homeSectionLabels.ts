@@ -5,6 +5,7 @@ export function homeSectionLabel(key: HomeSectionKey): string {
   switch (key) {
     case "next_up": return m.section_next_up();
     case "continue_watching": return m.section_continue_watching();
+    case "recently_unrated": return m.section_recently_unrated();
     case "recently_added_movies": return m.section_recently_added_movies();
     case "recently_added_episodes": return m.section_recently_added_episodes();
     case "discover": return m.nav_discover();

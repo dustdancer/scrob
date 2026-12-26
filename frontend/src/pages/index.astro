@@ -43,6 +43,7 @@ let recentMovies: { results: MediaItem[] } = { results: [] };
 let recentShows: { results: MediaItem[] } = { results: [] };
 let continueWatching: ContinueWatchingItem[] = [];
 let nextUp: MediaItem[] = [];
+let recentlyUnrated: MediaItem[] = [];
 
 if (token) {
   const skip = <T,>(value: T) => Promise.resolve(value);
@@ -51,12 +52,14 @@ if (token) {
     shown("recently_added_episodes") ? api.media.recentlyAdded("episode", token) : skip({ results: [] as MediaItem[] }),
     shown("continue_watching") ? api.history.continueWatching(token) : skip({ continue_watching: [] as ContinueWatchingItem[] }),
     shown("next_up") ? api.history.nextUp(token, 10) : skip({ next_up: [] as MediaItem[] }),
+    shown("recently_unrated") ? api.history.recentlyUnrated(token) : skip({ results: [] as MediaItem[] }),
   ]);
 
   if (results[0].status === "fulfilled") recentMovies = results[0].value;
   if (results[1].status === "fulfilled") recentShows = results[1].value;
   if (results[2].status === "fulfilled")
     continueWatching = results[2].value?.continue_watching ?? [];
+  if (results[4].status === "fulfilled") recentlyUnrated = results[4].value?.results ?? [];
   if (results[3].status === "fulfilled") {
     const raw = results[3].value?.next_up ?? [];
     if (settings?.shuffle_next_up) {
@@ -301,6 +304,17 @@ const discoverBackdropUrl = discoverPick?.backdrop_path
       <div class="flex gap-3 overflow-x-auto pb-3 scrollbar-none -mx-6 px-6 md:mx-0 md:px-0">
         {continueWatching.slice(0, 12).map((item) => (
           <div class="flex-shrink-0 w-40"><ContinueWatchingCard item={item} /></div>
+        ))}
+      </div>
+    </section>
+  )}
+
+  {recentlyUnrated.length > 0 && (
+    <section class="mb-16" data-recently-unrated style={orderStyle("recently_unrated")}>
+      <h2 class="section-headline mb-8">{m.section_recently_unrated()}</h2>
+      <div class="flex gap-3 overflow-x-auto pb-3 scrollbar-none -mx-6 px-6 md:mx-0 md:px-0">
+        {recentlyUnrated.map((item) => (
+          <div class="flex-shrink-0 w-40"><MediaCard item={item} /></div>
         ))}
       </div>
     </section>

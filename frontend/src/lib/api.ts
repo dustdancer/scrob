@@ -1679,6 +1679,9 @@ export const api = {
     continueWatching: (token?: string) =>
       get<{ continue_watching: ContinueWatchingItem[] }>("/history/continue-watching", undefined, token),
 
+    recentlyUnrated: (token?: string) =>
+      get<{ results: MediaItem[] }>("/history/recently-unrated", undefined, token),
+
     nextUp: (token?: string, limit?: number, includeHidden?: boolean) =>
       get<{ next_up: MediaItem[] }>("/history/next-up", { ...(limit ? { limit } : {}), ...(includeHidden ? { include_hidden: true } : {}) }, token),
 

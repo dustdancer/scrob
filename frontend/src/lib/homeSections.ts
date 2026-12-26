@@ -4,6 +4,7 @@
 export const HOME_SECTION_KEYS = [
   "next_up",
   "continue_watching",
+  "recently_unrated",
   "recently_added_movies",
   "recently_added_episodes",
   "discover",

@@ -2,7 +2,7 @@ import asyncio
 import json
 import logging
 from datetime import date, datetime, timedelta, timezone
-from typing import Any
+from typing import Annotated, Any
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import Integer, and_, bindparam, case, column, delete, desc, false, func, or_, select, tuple_
@@ -500,6 +500,30 @@ async def _history_scope(
     return conditions, scope
 
 
+async def _translate_history_events(db: AsyncSession, user_id: int, rows, events: list[dict]) -> None:
+    """Overlay the user's metadata language on formatted (event, media) rows."""
+    lang = await get_user_metadata_language(db, user_id)
+    if lang:
+        media_ids = [e["media"]["id"] for e in events if e["media"].get("id")]
+        translations = await get_media_translations(db, media_ids, lang)
+        for event in events:
+            t = translations.get(event["media"].get("id"))
+            if t:
+                m = event["media"]
+                if t.get("title"): m["title"] = t["title"]
+                if t.get("overview"): m["overview"] = t["overview"]
+                if t.get("poster_path"): m["poster_path"] = t["poster_path"]
+
+        # The show name on an episode card translates via ShowTranslation on
+        # the Show row, not the episode's own MediaTranslation (#460).
+        show_ids = {m.show_id for _e, m in rows if m.show_id}
+        show_translations = await get_show_translations(db, list(show_ids), lang)
+        for (_e, m), event in zip(rows, events):
+            t = show_translations.get(m.show_id)
+            if t and t.get("title") and event["media"].get("show_title"):
+                event["media"]["show_title"] = t["title"]
+
+
 @router.get("")
 async def get_history(
     page: int = Query(1, ge=1),
@@ -577,26 +601,7 @@ async def get_history(
     events = [format_event(e, m) for e, m in rows]
     if events:
         await enrich_with_state(db, current_user.id, [e["media"] for e in events])
-        lang = await get_user_metadata_language(db, current_user.id)
-        if lang:
-            media_ids = [e["media"]["id"] for e in events if e["media"].get("id")]
-            translations = await get_media_translations(db, media_ids, lang)
-            for event in events:
-                t = translations.get(event["media"].get("id"))
-                if t:
-                    m = event["media"]
-                    if t.get("title"): m["title"] = t["title"]
-                    if t.get("overview"): m["overview"] = t["overview"]
-                    if t.get("poster_path"): m["poster_path"] = t["poster_path"]
-
-            # The show name on an episode card translates via ShowTranslation on
-            # the Show row, not the episode's own MediaTranslation (#460).
-            show_ids = {m.show_id for _e, m in rows if m.show_id}
-            show_translations = await get_show_translations(db, list(show_ids), lang)
-            for (_e, m), event in zip(rows, events):
-                t = show_translations.get(m.show_id)
-                if t and t.get("title") and event["media"].get("show_title"):
-                    event["media"]["show_title"] = t["title"]
+        await _translate_history_events(db, current_user.id, rows, events)
 
     response = {
         "page": page,
@@ -608,6 +613,63 @@ async def get_history(
     if scope:
         response["scope"] = scope
     return response
+
+
+@router.get("/recently-unrated")
+async def get_recently_unrated(
+    limit: Annotated[int, Query(ge=1, le=50)] = 12,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user_or_api_key),
+):
+    """Movies and episodes the user finished but has not rated, last watched first.
+
+    A title appears once, at its latest dated play. A review without a number
+    still counts as unrated.
+    """
+    latest = (
+        select(
+            WatchEvent.id.label("event_id"),
+            func.row_number().over(
+                partition_by=WatchEvent.media_id,
+                order_by=(WatchEvent.watched_at.desc(), WatchEvent.id.desc()),
+            ).label("position"),
+        )
+        .where(
+            WatchEvent.user_id == current_user.id,
+            WatchEvent.completed == True,
+            WatchEvent.watched_at.isnot(None),
+        )
+        .subquery()
+    )
+    own_rating = select(Rating.id).where(
+        Rating.media_id == Media.id,
+        Rating.user_id == current_user.id,
+        Rating.season_number.is_(None),
+        Rating.rating.isnot(None),
+    ).exists()
+    rows = (await db.execute(
+        select(WatchEvent, Media)
+        .join(latest, latest.c.event_id == WatchEvent.id)
+        .join(Media, Media.id == WatchEvent.media_id)
+        .options(selectinload(WatchEvent.media).selectinload(Media.show))
+        .where(
+            latest.c.position == 1,
+            # A movie without a TMDB id has no page to rate it on.
+            or_(
+                Media.media_type == MediaType.episode,
+                and_(Media.media_type == MediaType.movie, Media.tmdb_id.isnot(None)),
+            ),
+            ~own_rating,
+        )
+        .order_by(WatchEvent.watched_at.desc(), WatchEvent.id.desc())
+        .limit(limit)
+    )).all()
+    events = [format_event(event, media) for event, media in rows]
+    items = [event["media"] for event in events]
+    if items:
+        await enrich_with_state(db, current_user.id, items)
+        await _translate_history_events(db, current_user.id, rows, events)
+    return {"results": items}
 
 
 @router.get("/now-playing")
