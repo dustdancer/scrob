@@ -1,7 +1,4 @@
-import gzip
 import io
-import json
-import struct
 from datetime import datetime
 
 from fastapi import APIRouter, BackgroundTasks, Depends, File, HTTPException, UploadFile, status
@@ -22,7 +19,8 @@ from models.media_request import MediaRequest, RequestStatus
 from models.users import UserSettings
 from dependencies import require_admin
 from core.url_validator import validate_service_url
-from core.backup import asyncpg_conn, restore_backup
+from core.backup import asyncpg_conn, restore_backup, write_backup
+from core.daily_backup import daily_backup
 import schemas
 from core.timeutil import utcnow
 
@@ -314,42 +312,34 @@ async def delete_user(
 
 
 @router.get("/backup")
-async def backup_database(_: User = Depends(require_admin)):
+async def backup_database(db: AsyncSession = Depends(get_db), _: User = Depends(require_admin)):
+    # Release the lock require_admin holds on `users`: a restore would wait for
+    # it, and this backup waits for the restore (see restore_database).
+    await db.rollback()
     conn = await asyncpg_conn()
     try:
-        rows = await conn.fetch(
-            "SELECT tablename FROM pg_tables WHERE schemaname='public' AND tablename != 'alembic_version'"
-        )
-        tables = [r["tablename"] for r in rows]
-
         buf = io.BytesIO()
-        with gzip.GzipFile(fileobj=buf, mode="wb") as gz:
-            header = json.dumps({"version": 1, "tables": tables}).encode()
-            gz.write(struct.pack(">I", len(header)))
-            gz.write(header)
-            for table in tables:
-                data_buf = io.BytesIO()
-                await conn.copy_from_table(table, output=data_buf, format="binary")
-                data = data_buf.getvalue()
-                name_bytes = table.encode()
-                gz.write(struct.pack(">H", len(name_bytes)))
-                gz.write(name_bytes)
-                gz.write(struct.pack(">Q", len(data)))
-                gz.write(data)
-
-        payload = buf.getvalue()
-        timestamp = utcnow().strftime("%Y%m%d_%H%M%S")
-        filename = f"scrob_backup_{timestamp}.bak"
-        return Response(
-            content=payload,
-            media_type="application/octet-stream",
-            headers={
-                "Content-Disposition": f'attachment; filename="{filename}"',
-                "Content-Length": str(len(payload)),
-            },
-        )
+        await write_backup(conn, buf)
     finally:
         await conn.close()
+
+    payload = buf.getvalue()
+    timestamp = utcnow().strftime("%Y%m%d_%H%M%S")
+    filename = f"scrob_backup_{timestamp}.bak"
+    return Response(
+        content=payload,
+        media_type="application/octet-stream",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Content-Length": str(len(payload)),
+        },
+    )
+
+
+@router.get("/backup/daily")
+def daily_backup_status(_: User = Depends(require_admin)):
+    """State of the automatic daily backups (core/daily_backup.py)."""
+    return daily_backup.status()
 
 
 @router.get("/maintenance/cache-stats")

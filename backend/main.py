@@ -655,6 +655,19 @@ async def _simkl_token_refresher():
         await asyncio.sleep(3600)
 
 
+async def _daily_backup_scheduler(service=None):
+    """One database backup a day: a look 2 min after startup (catches up a day
+    missed while the server was down), then every few minutes."""
+    if service is None:
+        from core.daily_backup import daily_backup as service
+    if not service.keep:
+        return
+    delay = 2 * 60
+    while True:
+        await asyncio.sleep(delay)
+        delay = await service.tick()
+
+
 async def _watchlist_poller():
     import logging
     log = logging.getLogger("uvicorn.error")
@@ -826,9 +839,15 @@ async def lifespan(app: FastAPI):
     emby_progress_task = asyncio.create_task(_emby_progress_poller())
     show_metadata_task = asyncio.create_task(_show_metadata_refresher())
     simkl_token_task = asyncio.create_task(_simkl_token_refresher())
+    daily_backup_task = asyncio.create_task(_daily_backup_scheduler())
 
     yield
 
+    daily_backup_task.cancel()
+    try:
+        await daily_backup_task
+    except asyncio.CancelledError:
+        pass
     simkl_token_task.cancel()
     try:
         await simkl_token_task

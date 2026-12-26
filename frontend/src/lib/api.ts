@@ -378,6 +378,13 @@ export interface AdminUser {
   totp_enabled?: boolean;
 }
 
+export interface DailyBackupStatus {
+  retention_days: number; // 0 = switched off
+  count: number;
+  last: { at: string; size_bytes: number } | null;
+  error: { message: string; at: string } | null;
+}
+
 export interface GlobalSettings {
   tmdb_api_key: string | null;
   mdblist_api_key: string | null;
@@ -1815,6 +1822,8 @@ export const api = {
       patch<GlobalSettings>("/admin/settings", body, token),
     listUsers: (token: string) =>
       get<AdminUser[]>("/admin/users", undefined, token),
+    getDailyBackup: (token: string) =>
+      get<DailyBackupStatus>("/admin/backup/daily", undefined, token),
     toggleAdmin: (userId: number, token: string) =>
       patch<AdminUser>(`/admin/users/${userId}/toggle-admin`, undefined, token),
     deleteUser: (userId: number, token: string) =>

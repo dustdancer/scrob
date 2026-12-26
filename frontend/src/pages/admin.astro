@@ -3,6 +3,8 @@ import Base from "../layouts/Base.astro";
 import { api } from "../lib/api";
 import type { AdminUser } from "../lib/api";
 import { connectionIconHtml } from "../lib/connectionIcons";
+import { formatBytes, formatDateTime } from "../lib/format";
+import { getViewerTimeZone } from "../lib/viewerTimeZone";
 import { m } from "../paraglide/messages.js";
 
 const { token, user } = Astro.locals;
@@ -13,10 +15,13 @@ if (!user?.is_admin) {
 
 Astro.response.headers.set("Cache-Control", "no-store");
 
-const [globalSettings, users] = await Promise.all([
+const [globalSettings, users, dailyBackup] = await Promise.all([
   api.admin.getSettings(token!),
   api.admin.listUsers(token!),
+  api.admin.getDailyBackup(token!).catch(() => null),
 ]);
+const backupTime = (iso: string) =>
+  formatDateTime(iso, { dateStyle: "medium", timeStyle: "short", timeZone: getViewerTimeZone(Astro.cookies) });
 
 const adminCount = users.filter((u: AdminUser) => u.is_admin).length;
 ---
@@ -659,6 +664,26 @@ const adminCount = users.filter((u: AdminUser) => u.is_admin).length;
           <div>
             <h3 class="font-semibold text-zinc-100 mb-1">{m.admin_backup()}</h3>
             <p class="text-sm text-zinc-400">{m.admin_download_a_full_sql_dump_of()}</p>
+          </div>
+          <div id="daily-backup-status" class="border-t border-zinc-800 pt-3 space-y-1 text-sm text-zinc-400">
+            <h4 class="font-medium text-zinc-200">{m.admin_daily_backup()}</h4>
+            {!dailyBackup && <p class="text-red-400">{m.admin_daily_backup_unavailable()}</p>}
+            {dailyBackup?.retention_days === 0 && <p>{m.admin_daily_backup_off()}</p>}
+            {dailyBackup && (dailyBackup.last || dailyBackup.retention_days > 0) && (
+              <p>
+                {dailyBackup.last
+                  ? m.admin_daily_backup_last({ time: backupTime(dailyBackup.last.at), size: formatBytes(dailyBackup.last.size_bytes) })
+                  : m.admin_daily_backup_none()}
+              </p>
+            )}
+            {dailyBackup && dailyBackup.retention_days > 0 && (
+              <p>{m.admin_daily_backup_count({ count: dailyBackup.count, days: dailyBackup.retention_days })}</p>
+            )}
+            {dailyBackup?.error && (
+              <p class="text-red-400 break-words">
+                {m.admin_daily_backup_error({ time: backupTime(dailyBackup.error.at), error: dailyBackup.error.message })}
+              </p>
+            )}
           </div>
           <button id="backup-btn"
             class="mt-auto w-full sm:w-auto px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold rounded-xl transition-colors cursor-pointer disabled:opacity-50">

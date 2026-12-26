@@ -27,6 +27,7 @@ Scrob syncs your libraries from **Jellyfin**, **Plex**, **Emby**, **Nuvio**, **A
   - [First Setup](#first-setup)
   - [Updating](#updating)
 - [Configuration](#configuration)
+  - [Daily backups](#daily-backups)
   - [TheTVDB metadata](#thetvdb-metadata)
   - [RPDB rating posters](#rpdb-rating-posters)
 - [ARVIO Cloud Synchronization](#arvio-cloud-synchronization)
@@ -78,6 +79,7 @@ Please report problems with these features here, not to the original project.
 | [All studios and networks](docs/features/studios-and-networks.md) | Lists every studio or network, also those without a logo |
 | [Filmography by job](docs/features/filmography.md) | Person pages separate movies and shows and group them by job |
 | [Full crew list](docs/features/full-crew.md) | The complete crew of a title, searchable by name or job |
+| [Daily backups](docs/features/daily-backups.md) | Backs up the database once a day and keeps the newest seven (on by default) |
 | [German interface](docs/features/german.md) | The whole user interface in German, translated by [Hoempi](https://github.com/Hoempi) |
 
 ## Features
@@ -327,6 +329,7 @@ Database migrations run automatically on startup - no manual steps required.
 | `SETUP_TOKEN` | *(generated)* | Token required to create the first (admin) account or restore a backup while the instance has no users. When unset, one is generated, printed to the server log and stored in `DATA_DIR/setup-token` until the first account exists. |
 | `REGISTRATION_MAX_ALLOWED_USERS` | `0` | Maximum number of registered users. `0` = unlimited. |
 | `SESSION_REMEMBER_DAYS` | `30` | How long a login lasts when **Stay logged in** is ticked on the login page, for password and SSO logins. Without it a login lasts 7 days. |
+| `BACKUP_RETENTION_DAYS` | `7` | Number of automatic [daily database backups](#daily-backups) to keep. `0` switches them off. |
 | `LIST_IMPORT_MAX_ITEMS` | `10000` | Maximum number of items imported from a TMDB, TVDB, IMDb or MDBList list. Imports run in the background; a list longer than this is cut off and the import dialog says so. |
 | `TZ` | `UTC` | Container timezone (e.g. `Europe/Lisbon`). |
 | `PUID` | `1000` | User ID to run the process as. |
@@ -382,6 +385,26 @@ scrob.yourdomain.com {
     reverse_proxy localhost:7330
 }
 ```
+
+### Daily backups
+
+Scrob backs up its database once a day (about 03:30 container time, see `TZ`; a missed day is caught up shortly after the next start) and keeps the newest `BACKUP_RETENTION_DAYS` backups, 7 by default. Old ones are removed only after a new backup was written and read back successfully. **Admin → Database** shows the last backup and the last error; errors are also in the log as `DAILY BACKUP FAILED`. An external PostgreSQL is backed up the same way.
+
+- **Where:** `DATA_DIR/backups` - `/app/backend/data/backups` in the container, so in the `scrob_data` volume, which survives updates. Files are named `scrob-daily-YYYYMMDD-HHMMSS.bak`.
+- **Space:** the size of one backup (shown on the admin page) times the number of days, plus one: the new backup is written before the oldest is removed. While a backup is made, the largest table is also stored uncompressed for a moment. Scrob makes no backup when less than 512 MB would stay free.
+- **Not included:** uploaded avatars, the image cache and your configuration (`SECRET_KEY`, compose file).
+- **Keep them private:** the files contain all stored API keys and tokens. They are readable only by the Scrob user and never served over the web.
+
+⚠️ These backups are on the same disk as your data. They help after a bad import or a mistake, **not after a disk failure** - copy them to another machine now and then, or mount a folder of another disk at `/app/backend/data/backups`. Use an empty folder for this instance only: at startup the container takes ownership of everything in it, and two instances would remove each other's backups. If the container is not allowed to change the owner (some network shares), Scrob does not start.
+
+To restore a backup:
+
+1. List the backups: `docker exec scrob ls -l /app/backend/data/backups`
+2. Copy one out of the container: `docker cp scrob:/app/backend/data/backups/scrob-daily-YYYYMMDD-HHMMSS.bak .`
+3. Open **Admin → Database** and select **Download Backup** to save the current state, in case you picked the wrong day.
+4. Under **Restore**, choose the copied file and confirm. This replaces the data of **all** users with the state of that day. On a new, empty installation the first-run page offers the same restore with the setup token.
+
+Restore into the Scrob version that made the backup, then update if you want a newer one. A newer version may accept an older file, but its migrations do not run over the restored data again, so values they would have filled in can be missing. If the file has a table or column the database does not know, or the database refuses it, the restore stops and nothing is changed.
 
 ### External PostgreSQL
 

@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
 from typing import MutableMapping, Optional
+from pydantic import Field
 from pydantic_settings import BaseSettings
 
 
@@ -104,6 +105,10 @@ class Settings(BaseSettings):
     # Token needed to create the first (admin) account or restore a backup on
     # an empty instance (#81). Unset: one is generated and printed to the log.
     setup_token: Optional[str] = None
+
+    # Automatic daily database backup (core/daily_backup.py): how many daily
+    # backups to keep in DATA_DIR/backups, 0 = off.
+    backup_retention_days: int = Field(default=7, ge=0)
 
     # Trakt.tv
     trakt_client_id: Optional[str] = None
