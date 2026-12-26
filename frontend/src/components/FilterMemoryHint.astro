@@ -1,0 +1,18 @@
+---
+// "Filters from your last visit · Reset". Hidden until FilterMemory restored
+// them and set <html data-filters-restored>.
+import { m } from "../paraglide/messages.js";
+---
+
+<div data-filter-memory-hint class="hidden flex-wrap items-center gap-2 mb-4 text-xs">
+  <span class="px-3 py-1 rounded-full bg-zinc-800 text-zinc-400">{m.filter_memory_restored()}</span>
+  <button type="button" data-filter-memory-reset class="px-3 py-1 rounded-full bg-zinc-800 text-zinc-400 hover:text-zinc-100 transition cursor-pointer">{m.settings_home_sections_reset()}</button>
+</div>
+
+<script is:inline>
+  document.querySelector('[data-filter-memory-reset]')?.addEventListener('click', () => window.resetFilterMemory?.());
+</script>
+
+<style is:global>
+  html[data-filters-restored] [data-filter-memory-hint] { display: flex; }
+</style>

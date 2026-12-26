@@ -1,0 +1,70 @@
+---
+// Remembers a page's last filters in this browser and brings them back when the
+// page is opened without any. Goes into Base's head slot (slot="head"), so the
+// redirect happens before anything is painted. Pair with <FilterMemoryHint />.
+interface Props {
+  page: string; // storage name
+  allowed: string[]; // query params this page owns; nothing else is remembered
+}
+
+const { page, allowed } = Astro.props;
+// Several accounts can share a browser.
+const key = `filters:${Astro.locals.user?.id ?? "anonymous"}:${page}`;
+---
+
+<script is:inline define:vars={{ key, allowed }}>
+  (function () {
+    var path = location.pathname;
+    var RESTORED = key + ':restored';
+    // Private mode or blocked storage must never break the page.
+    function safe(fn) { try { return fn(); } catch (e) { return null; } }
+    function own(search) {
+      var result = new URLSearchParams();
+      new URLSearchParams(search).forEach(function (v, k) { if (allowed.indexOf(k) !== -1) result.append(k, v); });
+      return result.toString();
+    }
+    function save(value) {
+      safe(function () {
+        if (value) localStorage.setItem(key, value);
+        else localStorage.removeItem(key);
+      });
+    }
+
+    window.resetFilterMemory = function () {
+      save('');
+      location.href = path;
+    };
+
+    // Apply, Clear and the chips all load this same page again. Only such a
+    // change is remembered: a link with filters from elsewhere is shown as it
+    // is, but does not replace what the user had set here.
+    var samePage = !!safe(function () {
+      var from = new URL(document.referrer);
+      return from.origin === location.origin && from.pathname === path;
+    });
+    // After location.reload() (days, Refresh) the referrer is this page too, and
+    // Back must not bounce forward again: neither one is a choice of filters.
+    var type = safe(function () { return performance.getEntriesByType('navigation')[0].type; });
+    var chosen = type !== 'reload' && type !== 'back_forward';
+    var current = own(location.search);
+    if (current) {
+      if (samePage && chosen) save(current);
+      if (safe(function () { return sessionStorage.getItem(RESTORED); }) === current) {
+        document.documentElement.setAttribute('data-filters-restored', '');
+      } else {
+        safe(function () { sessionStorage.removeItem(RESTORED); });
+      }
+      return;
+    }
+    safe(function () { sessionStorage.removeItem(RESTORED); });
+    if (!chosen) return;
+    if (samePage) {
+      save('');
+      return;
+    }
+    var saved = own(safe(function () { return localStorage.getItem(key); }) || '');
+    if (!saved) return;
+    safe(function () { sessionStorage.setItem(RESTORED, saved); });
+    location.replace(path + '?' + saved);
+  })();
+</script>

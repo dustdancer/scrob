@@ -25,7 +25,8 @@ On a phone the chips wrap onto several lines:
 
 ## Limits
 
-- Explore Movies/Shows and My Collection Movies/Shows only. Other pages do not have chips yet.
+- Explore Movies/Shows, My Collection Movies/Shows and the [calendar](calendar-filters.md) only. Other pages do not have
+  chips yet.
 - Chips for excluded values appear only where the filter panel can exclude something (genre and language on Explore).
 - Nothing to configure, and no change to the database.
 

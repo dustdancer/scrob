@@ -34,6 +34,7 @@ from models.collection import Collection
 from models.events import WatchEvent
 from models.lists import List as ListModel, ListItem
 from models.media import Media
+from models.ratings import Rating
 from models.show import Show
 from models.users import User, UserSettings
 from core.timeutil import utcnow
@@ -204,7 +205,7 @@ def _is_tvdb_show(show: Show) -> bool:
 
 
 async def _resolve_watch_status(db: AsyncSession, user_id: int, entries: list[dict]) -> None:
-    """Merges live collected/watched flags onto entries in place - local-DB
+    """Merges live collected/watched/rated flags onto entries in place - local-DB
     only, no TMDB calls, so it's cheap enough to run on every request
     (cache hit or not). An episode with no local Media row at all just
     hasn't been scanned/aired into the library yet, which is the normal
@@ -214,6 +215,7 @@ async def _resolve_watch_status(db: AsyncSession, user_id: int, entries: list[di
         for e in entries:
             e["collected"] = False
             e["watched"] = False
+            e["rated"] = False
         return
     media_rows = (await db.execute(
         select(Media.show_id, Media.season_number, Media.episode_number, Media.id)
@@ -223,6 +225,7 @@ async def _resolve_watch_status(db: AsyncSession, user_id: int, entries: list[di
     media_ids = list(media_by_key.values())
     collected_ids: set[int] = set()
     watched_ids: set[int] = set()
+    rated_ids: set[int] = set()
     if media_ids:
         collected_ids = {
             r[0] for r in (await db.execute(
@@ -236,10 +239,20 @@ async def _resolve_watch_status(db: AsyncSession, user_id: int, entries: list[di
                 )
             )).all()
         }
+        # Only a number on the episode itself: no season rating, no text-only review.
+        rated_ids = {
+            r[0] for r in (await db.execute(
+                select(Rating.media_id).where(
+                    Rating.media_id.in_(media_ids), Rating.user_id == user_id,
+                    Rating.season_number.is_(None), Rating.rating.is_not(None),
+                )
+            )).all()
+        }
     for e in entries:
         media_id = media_by_key.get((e.get("show_id"), e["season_number"], e["episode_number"]))
         e["collected"] = media_id in collected_ids if media_id else False
         e["watched"] = media_id in watched_ids if media_id else False
+        e["rated"] = media_id in rated_ids if media_id else False
 
 
 def _seasons_to_scan(detail: dict, window_start: date) -> set[int]:

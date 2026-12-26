@@ -2500,5 +2500,8 @@
   "list_auto_remove_restore": "Restaurar",
   "list_auto_remove_restore_last_run": "Restaurar todos los elementos de la última retirada",
   "list_auto_remove_restore_error": "No se ha podido restaurar.",
-  "list_auto_remove_restore_skipped": "Algunos elementos ya estaban en su lista o la lista ya no existe."
+  "list_auto_remove_restore_skipped": "Algunos elementos ya estaban en su lista o la lista ya no existe.",
+  "filter_memory_restored": "Filtros de tu última visita",
+  "calendar_hide_done": "Ocultar lo completado",
+  "calendar_hide_done_hint": "Ocultar los episodios que has visto, puntuado o añadido a la colección"
 }

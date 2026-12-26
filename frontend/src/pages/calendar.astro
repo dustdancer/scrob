@@ -1,6 +1,11 @@
 ---
 import Base from "../layouts/Base.astro";
 import FilterPanel from "../components/FilterPanel.astro";
+import ActiveFilterChips from "../components/ActiveFilterChips.astro";
+import FilterMemory from "../components/FilterMemory.astro";
+import FilterMemoryHint from "../components/FilterMemoryHint.astro";
+import { hideDoneHref, matchesCalendarFilters, readCalendarFilters } from "../lib/calendarFilters";
+import { parseRated, ratedSection } from "../lib/rated";
 import { api, tmdbImageUrl, type CalendarEntry } from "../lib/api";
 import { ratingPosterUrl } from "../lib/posters";
 import { formatDate } from "../lib/format";
@@ -24,13 +29,12 @@ const savedDays = Number(Astro.cookies.get("calendar_days")?.value);
 const lookaheadDays = CALENDAR_DAY_CHOICES.includes(savedDays) ? savedDays : 14;
 
 // Filters live in the URL like the other pages' FilterPanel. The Sonarr ones
-// are applied by the backend; Collected/Watched are applied below since each
-// entry already carries those flags.
-const arr = Astro.url.searchParams.getAll("arr");
-const collection = Astro.url.searchParams.get("collection") ?? "";
-const watch = Astro.url.searchParams.get("watch") ?? "";
-// Shows you follow (collected or started) vs. ones only on your watchlist (#396).
-const source = Astro.url.searchParams.get("source") ?? "";
+// are applied by the backend; the others are applied below since each entry
+// already carries those flags. `source`: shows you follow (collected or
+// started) vs. ones only on your watchlist (#396).
+const filters = readCalendarFilters(Astro.url.searchParams);
+const { arr, collection, watch, rated, source } = filters;
+const hideDone = hideDoneHref(Astro.url.searchParams);
 const sonarrOnly = arr.includes("in");
 const sonarrMonitored = arr.includes("monitored");
 
@@ -46,12 +50,22 @@ try {
 // show instead - an error should never trigger the poll-and-reload loop.
 const sonarrConfigured = calendarData?.sonarr_configured ?? false;
 const needsCompute = !loadError && !calendarData?.cached;
-const entries = (calendarData?.calendar?.entries ?? []).filter((e) =>
-  (collection === "in" ? e.collected : collection === "out" ? !e.collected : true) &&
-  (watch === "watched" ? e.watched : watch === "unwatched" ? !e.watched : true) &&
-  (source === "watchlist" ? e.from_watchlist : source === "tracked" ? !e.from_watchlist : true)
-);
-const hasFilters = !!(arr.length || collection || watch || source);
+const entries = (calendarData?.calendar?.entries ?? []).filter((e) => matchesCalendarFilters(e, filters));
+const hasFilters = !!(arr.length || collection || watch || rated || source);
+// Without Sonarr its section only appears to let go of a remembered filter.
+const sections = [
+  ...(sonarrConfigured || arr.length ? [{
+    key: "arr", label: "Sonarr", selected: arr,
+    options: [{ value: "in", label: m.filter_in_sonarr() }, { value: "monitored", label: m.filter_monitored() }],
+  }] : []),
+  { key: "collection", label: m.filter_collection(), multi: false, selected: collection ? [collection] : [],
+    options: [{ value: "in", label: m.filter_collected_option() }, { value: "out", label: m.filter_not_collected_option() }] },
+  { key: "watch", label: m.filter_watched(), multi: false, selected: watch ? [watch] : [],
+    options: [{ value: "watched", label: m.filter_watched_option() }, { value: "unwatched", label: m.filter_unwatched_option() }] },
+  ratedSection(parseRated(Astro.url)),
+  { key: "source", label: m.calendar_filter_source(), multi: false, selected: source ? [source] : [],
+    options: [{ value: "tracked", label: m.calendar_filter_tracked() }, { value: "watchlist", label: m.calendar_filter_watchlist() }] },
+];
 const todayIso = calendarData?.calendar?.today ?? new Date().toISOString().slice(0, 10);
 
 function dayLabel(iso: string, today: string): string {
@@ -81,6 +95,7 @@ const days = Object.keys(byDay);
 ---
 
 <Base title={m.nav_calendar()}>
+  <FilterMemory slot="head" page="calendar" allowed={Object.keys(filters)} />
   <div class="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
     <h1 class="page-title">{m.nav_calendar()}</h1>
     <div class="flex flex-wrap items-center gap-2 sm:shrink-0">
@@ -93,21 +108,13 @@ const days = Object.keys(byDay);
         <option value={d} selected={d === lookaheadDays}>{m.calendar_next_days({ days: d })}</option>
       ))}
     </select>
+    {hideDone && (
+      <a href={hideDone} title={m.calendar_hide_done_hint()} class="px-3 py-2 text-sm font-bold text-zinc-400 bg-zinc-900 border border-zinc-800 rounded-xl hover:border-zinc-600 hover:text-zinc-200 transition-all">{m.calendar_hide_done()}</a>
+    )}
     <FilterPanel
       id="calendar-filters"
       basePath="/calendar"
-      sections={[
-        ...(sonarrConfigured ? [{
-          key: "arr", label: "Sonarr", selected: arr,
-          options: [{ value: "in", label: m.filter_in_sonarr() }, { value: "monitored", label: m.filter_monitored() }],
-        }] : []),
-        { key: "collection", label: m.filter_collection(), multi: false, selected: collection ? [collection] : [],
-          options: [{ value: "in", label: m.filter_collected_option() }, { value: "out", label: m.filter_not_collected_option() }] },
-        { key: "watch", label: m.filter_watched(), multi: false, selected: watch ? [watch] : [],
-          options: [{ value: "watched", label: m.filter_watched_option() }, { value: "unwatched", label: m.filter_unwatched_option() }] },
-        { key: "source", label: m.calendar_filter_source(), multi: false, selected: source ? [source] : [],
-          options: [{ value: "tracked", label: m.calendar_filter_tracked() }, { value: "watchlist", label: m.calendar_filter_watchlist() }] },
-      ]}
+      sections={sections}
     />
     <button
       id="cal-refresh-btn"
@@ -121,6 +128,9 @@ const days = Object.keys(byDay);
     </button>
     </div>
   </div>
+
+  <FilterMemoryHint />
+  <ActiveFilterChips sections={sections} class="mb-6" />
 
   {loadError ? (
     <div class="py-20 text-center text-zinc-500">{m.calendar_error()}</div>

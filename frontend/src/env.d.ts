@@ -18,5 +18,6 @@ declare namespace App {
 
 interface Window {
   __HAS_RPDB__: boolean;
+  resetFilterMemory?: () => void; // FilterMemory.astro
   ratingPosterUrl: typeof import('./lib/posters').ratingPosterUrl;
 }

@@ -2501,5 +2501,8 @@
   "list_auto_remove_restore": "Wiederherstellen",
   "list_auto_remove_restore_last_run": "Alle aus dem letzten Durchlauf wiederherstellen",
   "list_auto_remove_restore_error": "Wiederherstellen fehlgeschlagen.",
-  "list_auto_remove_restore_skipped": "Einige Einträge waren bereits in ihrer Liste oder die Liste existiert nicht mehr."
+  "list_auto_remove_restore_skipped": "Einige Einträge waren bereits in ihrer Liste oder die Liste existiert nicht mehr.",
+  "filter_memory_restored": "Filter vom letzten Besuch",
+  "calendar_hide_done": "Erledigtes ausblenden",
+  "calendar_hide_done_hint": "Folgen ausblenden, die du gesehen, bewertet oder gesammelt hast"
 }

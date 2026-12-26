@@ -1327,6 +1327,7 @@ export interface CalendarEntry {
   episode_name: string | null;
   collected: boolean;
   watched: boolean;
+  rated?: boolean; // own rating of the episode itself
   // On the calendar only because the show is on the watchlist (#396).
   from_watchlist?: boolean;
 }
