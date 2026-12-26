@@ -33,3 +33,5 @@ On a phone the chips wrap onto several lines:
 ## Status
 
 Not part of the original Scrob yet; proposed there as [#666](https://github.com/ellite/scrob/pull/666).
+
+Films in the pictures: [Blender Foundation, CC BY](picture-credits.md). Other details are made up.

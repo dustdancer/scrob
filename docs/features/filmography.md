@@ -25,3 +25,5 @@ directed and where they were in front of the camera.
 ## Status
 
 Not part of the original Scrob yet; proposed there as [#572](https://github.com/ellite/scrob/pull/572).
+
+Films in the pictures: [Blender Foundation, CC BY](picture-credits.md). Other details are made up.

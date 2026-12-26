@@ -27,3 +27,5 @@ To clear it, click the x on its [filter chip](active-filter-chips.md).
 ## Status
 
 Not part of the original Scrob, and not proposed there yet.
+
+Films in the pictures: [Blender Foundation, CC BY](picture-credits.md). Other details are made up.

@@ -22,3 +22,5 @@ Open a movie or show. The studios (movies) or networks (shows) are below the tit
 ## Status
 
 Not part of the original Scrob yet; proposed there as [#623](https://github.com/ellite/scrob/pull/623).
+
+Films in the pictures: [Blender Foundation, CC BY](picture-credits.md). Other details are made up.

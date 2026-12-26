@@ -30,3 +30,5 @@ have already arranged your sections, the row is added at the end.
 ## Status
 
 Not part of the original Scrob, and not proposed there yet.
+
+Films in the pictures: [Blender Foundation, CC BY](picture-credits.md). Other details are made up.

@@ -20,3 +20,5 @@ in as well. Without a choice Scrob is in English.
 Translated by [Hoempi](https://github.com/Hoempi), who proposed it to the original project as
 [#646](https://github.com/ellite/scrob/pull/646). Not part of the original Scrob yet. This fork only adds the texts for its
 own features.
+
+Films in the pictures: [Blender Foundation, CC BY](picture-credits.md). Other details are made up.

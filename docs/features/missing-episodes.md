@@ -27,3 +27,5 @@ It combines with the other filters, for example with a genre.
 ## Status
 
 Not part of the original Scrob yet; proposed there as [#569](https://github.com/ellite/scrob/pull/569).
+
+Films in the pictures: [Blender Foundation, CC BY](picture-credits.md). Other details are made up.

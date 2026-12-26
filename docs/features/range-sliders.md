@@ -32,3 +32,5 @@ means no upper limit as well. Each slider becomes one [filter chip](active-filte
 ## Status
 
 Not part of the original Scrob yet; proposed there as [#667](https://github.com/ellite/scrob/pull/667).
+
+Films in the pictures: [Blender Foundation, CC BY](picture-credits.md). Other details are made up.

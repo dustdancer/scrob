@@ -1,8 +1,8 @@
 # Sorting without "The" and "A"
 
-A-Z ignores a leading article and punctuation: "The Amber Coast" is found under A, not under T.
+A-Z ignores a leading article and punctuation: "The Daily Dweebs" is found under D, not under T.
 
-![My Movies sorted A-Z: The Amber Coast, Atlas of Small Rooms, A Borrowed Winter, 'Bout Midnight](images/sort-titles.png)
+![My Movies sorted A-Z: The Daily Dweebs stands between Cosmos Laundromat and Elephants Dream](images/sort-titles.png)
 
 ## What it is good for
 
@@ -26,3 +26,5 @@ Nothing to do. It applies wherever titles are sorted A-Z: My Movies, My Shows, l
 ## Status
 
 Not part of the original Scrob yet; proposed there as [#613](https://github.com/ellite/scrob/pull/613).
+
+Films in the pictures: [Blender Foundation, CC BY](picture-credits.md). Other details are made up.
