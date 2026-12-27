@@ -15,6 +15,8 @@ from sqlalchemy import func
 # TMDB rating and My Rating share the 1..10 scale.
 RATING_MIN = 1
 RATING_MAX = 10
+# TMDB stores 0 for a title nobody voted on; the lowest possible vote is 0.5.
+LOWEST_RATED = 0.1
 # Runtime has a floor (0 minutes) but no ceiling here: the frontend slider's
 # top stop ("240+") means "no limit" and is never sent.
 RUNTIME_MIN = 0
@@ -99,9 +101,13 @@ def tmdb_date_bounds(bounds: Bounds) -> tuple[str | None, str | None]:
 
 def rating_range(rating_from: float | None, rating_to: float | None, min_rating: float | None = None) -> Bounds:
     """TMDB rating range. An older link's min_rating=7 reads as 7-10; an
-    explicit rating_from wins when both are present."""
+    explicit rating_from wins when both are present. An upper end alone still
+    asks for a rating: a title without votes is not "up to 3"."""
     low = rating_from if rating_from is not None else min_rating
-    return range_bounds(low, rating_to, RATING_MIN, RATING_MAX)
+    low, high = range_bounds(low, rating_to, RATING_MIN, RATING_MAX)
+    if low is None and high is not None:
+        low = LOWEST_RATED
+    return low, high
 
 
 def runtime_range(runtime_from: int | None, runtime_to: int | None) -> Bounds:

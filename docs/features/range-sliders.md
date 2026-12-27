@@ -23,8 +23,7 @@ means no upper limit as well. Each slider becomes one [filter chip](active-filte
 ## Limits
 
 - Titles without the value in question are left out while its slider is active: an unknown runtime is not "short".
-- One exception: TMDB gives titles nobody has voted on a rating of 0. In My Collection they can therefore show up when only
-  the upper end of **Rating** is set.
+- Titles nobody has voted on count as unrated: they are left out as soon as one end of **Rating** is set.
 - For shows in My Collection the runtime is the average of the episodes Scrob knows.
 - Old links and saved filters keep working. A saved filter with single years becomes the span from the first to the last.
 - Nothing to configure, and no change to the database.

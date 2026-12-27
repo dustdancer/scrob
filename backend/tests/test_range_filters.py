@@ -65,7 +65,7 @@ class RangeRuleTests(unittest.TestCase):
         self.assertEqual(range_bounds(5, 99, 1, 10), (5, None))
 
     def test_an_end_on_its_limit_is_open(self):
-        self.assertEqual(rating_range(1, 8), (None, 8))
+        self.assertEqual(rating_range(1, 8), (0.1, 8))  # a rating is still needed: TMDB says 0 for "no votes"
         self.assertEqual(rating_range(6, 10), (6, None))
         self.assertEqual(rating_range(1, 10), NO_RANGE)
         self.assertEqual(my_rating_range(1, 10), NO_RANGE)

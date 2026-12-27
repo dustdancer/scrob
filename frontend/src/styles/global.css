@@ -402,7 +402,8 @@ html.spoil-image [data-spoiler="image"]:not([data-spoiler-revealed]) {
 
 /* ── Typography ─────────────────────────────────────────────────────────── */
 .page-title {
-  @apply text-3xl font-bold text-zinc-100 tracking-tight;
+  /* Smaller on the narrowest phones: one long German word ("Wiedergabeverlauf") has to fit. */
+  @apply text-[1.625rem]/8 min-[360px]:text-3xl wrap-break-word font-bold text-zinc-100 tracking-tight;
 }
 
 .section-headline {
