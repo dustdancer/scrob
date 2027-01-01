@@ -17,8 +17,7 @@ in as well. Without a choice Scrob is in English.
 
 ## Status
 
-Translated by [Hoempi](https://github.com/Hoempi), who proposed it to the original project as
-[#646](https://github.com/ellite/scrob/pull/646). Not part of the original Scrob yet. This fork only adds the texts for its
-own features.
+Translated by [Hoempi](https://github.com/Hoempi) and part of the original Scrob since v2.45.0
+([#646](https://github.com/ellite/scrob/pull/646)). This fork only adds the texts for its own features.
 
 Films in the pictures: [Blender Foundation, CC BY](picture-credits.md). Other details are made up.

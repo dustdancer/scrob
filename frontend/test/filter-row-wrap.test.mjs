@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import test from "node:test";
 
-// With a filter set, the button row is up to 416 px wide: on a phone it has to wrap instead of widening the page.
+// With a filter set, the button row can be wider than a phone: it has to wrap instead of widening the page.
 const pages = new URL("../src/pages/", import.meta.url);
 const files = readdirSync(pages, { recursive: true }).filter((f) => f.endsWith(".astro"));
 
@@ -22,6 +22,6 @@ test("every row with a filter button may wrap", () => {
   const rows = files.map((f) => [f, rowClass(readFileSync(new URL(f, pages), "utf8"))]).filter(([, c]) => c !== null);
   assert.ok(rows.length >= 8, `found only ${rows.length} pages with a filter button`);
   assert.deepEqual(rows.filter(([, c]) => !c.split(" ").includes("flex-wrap")), []);
-  // A row that must not shrink never wraps next to the page title (calendar at 768 px).
+  // A row that must not shrink never wraps next to the page title (calendar at 640 px).
   assert.deepEqual(rows.filter(([, c]) => /(^|[\s:])(flex-)?shrink-0(\s|$)/.test(c)), []);
 });
