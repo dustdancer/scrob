@@ -78,6 +78,23 @@ class NotOnServerTests(base._DB):
         self.assertEqual({w["action"] for w in job.warnings}, {"watched", "rating"})
         self.assertTrue(all("ConnectError" in w["reason"] for w in job.warnings))
 
+    async def _push_episode_to_silo(self, season_episodes):
+        """The show is on the Silo server; season_episodes stands in for the request for its episode list."""
+        cid = await self._seed(MediaType.episode, "silo")
+        with patch.object(sync.silo, "build_provider_indexes", AsyncMock(return_value=({700: "s1"}, {}))), \
+             patch.object(sync.silo, "_season_episode_ids", season_episodes):
+            return await self._push(cid, incremental=True, source=CollectionSource.silo)
+
+    async def test_an_episode_silo_does_not_have_is_no_failure(self):
+        job = await self._push_episode_to_silo(AsyncMock(return_value={1: "e1"}))
+        self.assertEqual((job.stats["succeeded"], job.stats["failed"]), (0, 0))
+        self.assertGreater(job.stats["not_found"], 0)
+
+    async def test_a_failed_silo_search_counts_as_failed(self):
+        job = await self._push_episode_to_silo(AsyncMock(side_effect=sync.silo.SiloAPIError("no answer")))
+        self.assertEqual((job.stats["succeeded"], job.stats["not_found"]), (0, 0))
+        self.assertGreater(job.stats["failed"], 0)
+
     async def test_a_movie_emby_does_not_have_is_no_failure(self):
         cid = await self._seed(MediaType.movie)
         with patch.object(sync.emby, "build_tmdb_index", AsyncMock(return_value={})):

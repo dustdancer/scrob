@@ -1,7 +1,7 @@
 # Not on this server
 
-After a push to Plex, Jellyfin or Emby, titles the server does not have are no longer counted as failed. They are listed in a
-quiet grey note, and only real failures stay in the yellow warning.
+After a push to Plex, Jellyfin, Emby or Silo, titles the server does not have are no longer counted as failed. They are listed
+in a quiet grey note, and only real failures stay in the yellow warning.
 
 ![A finished push: one real failure in the yellow warning, three titles in the grey note](images/not-on-this-server.png)
 
@@ -24,8 +24,8 @@ There is nothing to switch on.
 - Movies and episodes without an ID to look them up by are in the grey note too, because the server cannot be searched for
   them.
 - Ratings for a whole show are never pushed. They are listed in the grey note as well, even if the server has the show.
-- If the search for a title fails, it counts as failed, not as missing. If Jellyfin or Emby does not answer at the start, the
-  whole push fails.
+- If the search for a title fails, it counts as failed, not as missing. If Jellyfin, Emby or Silo does not answer at the
+  start, the whole push fails.
 - Season ratings that cannot be matched to a season in Plex still count as failed.
 - Results of pushes made before the update keep their old numbers. No change to the database.
 
